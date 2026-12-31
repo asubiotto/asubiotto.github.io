@@ -91,3 +91,8 @@
   height: 100%;
   border-radius: 4px;
 }
+
+/* Keep long URLs from widening posts on small screens */
+.post-content {
+  overflow-wrap: break-word;
+}
