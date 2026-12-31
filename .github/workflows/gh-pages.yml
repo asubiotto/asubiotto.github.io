@@ -18,7 +18,7 @@ jobs:
       - name: Setup Hugo
         uses: peaceiris/actions-hugo@v2
         with:
-          hugo-version: 'latest'
+          hugo-version: '0.165.0' # 0.170+ removed the Sass compiler the theme uses
           extended: true
 
       - name: Build

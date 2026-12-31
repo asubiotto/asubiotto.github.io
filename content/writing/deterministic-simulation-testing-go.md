@@ -44,7 +44,7 @@ The downside here is that this approach requires using a modified version of the
 
 ### Time to party?
 
-Not quite. Another source of execution randomness is time. `time.Now `will return different values between executions, and even a sleep is best effort and doesn’t cause the caller to sleep exactly the amount of time given as an argument.
+Not quite. Another source of execution randomness is time. `time.Now` will return different values between executions, and even a sleep is best effort and doesn’t cause the caller to sleep exactly the amount of time given as an argument.
 
 We took a lazy approach here thanks to the Go runtime. The [Go playground](https://go.dev/play/) was built as a web service to run arbitrary Go programs in a sandbox for educational purposes. Although not fully deterministic, the playground uses the concept of fake time to make it easier to cache programs by giving them deterministic output and avoid limiting programs running in the playground that use time. This [blog post](https://go.dev/blog/playground#faking-time), although a little outdated, delves a little deeper into the subject. The key idea is that time starts at a fixed timestamp and only advances when all goroutines are blocked. This advances time virtually only when necessary and returns stable timestamps across runs.
 
@@ -55,8 +55,13 @@ Faketime can be enabled by setting a Go build tag (`-tags=faketime`). This is gr
 While playing around with these key changes, we wrote [a simple Go program](https://github.com/asubiotto/dst/blob/5ed57693ba69f426335651d4c5b8c4ab9ac30b02/main.go) that spawned a bunch of workers that performed random things and recorded the execution order to validate that the changes described above would achieve deterministic executions across runs with the same initial seed. Eventually, we got to a place where this was true, while a Go program running on a vanilla runtime and no extra build arguments would produce a random execution every time (minus the occasional collisions). Feel free to take a look at the [toy repo](https://github.com/asubiotto/dst/tree/main) and run it with the [custom runtime implementation](https://github.com/polarsignals/go/tree/asubiotto-determinism) (see `entropy.sh`).
 
 To run DST using this limited but effective approach, the `GOROOT` environment variable should be set to wherever the [custom Go repository](https://github.com/polarsignals/go/tree/asubiotto-determinism) lives. After installing the [wasmtime runtime](https://github.com/bytecodealliance/wasmtime) (any runtime can be used), tests can be invoked using the `go test` command as follows:
+
+```bash
 GORANDSEED=<random_seed> GOOS=wasip1 GOARCH=wasm $GOROOT/bin/go test -tags=faketime --exec="$GOROOT/misc/wasm/go_wasip1_wasm_exec -S inherit-env=y" ./…
+```
+
 We also tested a FrostDB integration test with these changes and as mentioned above, uncovered three data loss and two data duplication bugs:
+
 - [#864](https://github.com/polarsignals/frostdb/pull/864) fixed a data loss bug and duplicate data bug.
 - [#866](https://github.com/polarsignals/frostdb/pull/866) fixed a data loss bug.
 - [#871](https://github.com/polarsignals/frostdb/pull/871) fixed a duplicate data bug.
