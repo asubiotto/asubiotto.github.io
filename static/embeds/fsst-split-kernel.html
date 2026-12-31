@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Split kernel: warp divergence vs equalized work</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root {
+color-scheme: light;
+--bg: #ffffff;
+--fg: #0a0a0a;
+--muted: #525252;
+--soft-fg: #8c8c8c;
+--border: #e5e5e5;
+--soft: #fafafa;
+
+--active: #0091ff;
+--active-soft: rgba(0,145,255,.12);
+--idle:   #e5e5e5;
+--idle-stripe: #d4d4d4;
+
+--bad:  #e5484d;
+--good: #30a46c;
+--bad-soft:  rgba(229,72,77,.08);
+--good-soft: rgba(48,164,108,.08);
+
+--sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+--mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body {
+margin: 0; padding: 0;
+background: #ffffff;
+color: var(--fg);
+font-family: var(--sans);
+font-size: 13px;
+line-height: 1.4;
+-webkit-font-smoothing: antialiased;
+-moz-osx-font-smoothing: grayscale;
+}
+.root {
+max-width: 640px;
+margin: 0 auto;
+padding: 22px 24px 18px;
+display: flex; flex-direction: column; gap: 14px;
+}
+.hint {
+text-align: center;
+color: var(--muted);
+font-size: 11px;
+font-style: italic;
+user-select: none;
+}
+
+.phase {
+display: flex; align-items: center; justify-content: center; gap: 14px;
+padding: 4px 0 2px;
+flex-wrap: wrap;
+}
+.phase-tag {
+font-family: var(--mono);
+font-size: 11px;
+font-weight: 500;
+letter-spacing: 0.12em;
+padding: 4px 10px;
+border-radius: 4px;
+border: 1px solid var(--bad);
+color: var(--bad);
+background: var(--bad-soft);
+transition: all .3s ease;
+}
+.phase-tag.opt {
+border-color: var(--good);
+color: var(--good);
+background: var(--good-soft);
+}
+.phase-desc {
+font-size: 12px;
+color: var(--muted);
+}
+
+.section { display: flex; flex-direction: column; gap: 6px; }
+.label {
+display: flex; align-items: center; gap: 10px; justify-content: space-between;
+font-size: 10px;
+text-transform: uppercase;
+letter-spacing: 0.12em;
+color: var(--muted);
+font-weight: 500;
+}
+.label .left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.label .right {
+font-size: 10px;
+letter-spacing: 0.05em;
+text-transform: none;
+color: var(--soft-fg);
+font-family: var(--mono);
+}
+.dim-text {
+color: var(--soft-fg);
+font-weight: 400;
+text-transform: none;
+letter-spacing: 0;
+}
+
+/* Gantt chart */
+.gantt-wrap {
+position: relative;
+background: var(--soft);
+border: 1px solid var(--border);
+border-radius: 4px;
+padding: 6px 8px 4px;
+}
+.gantt {
+display: grid;
+grid-template-columns: 28px 1fr;
+gap: 2px 6px;
+align-items: center;
+}
+.lane-id {
+font-family: var(--mono);
+font-size: 8.5px;
+color: var(--soft-fg);
+text-align: right;
+line-height: 1;
+}
+.lane-track {
+position: relative;
+height: 8px;
+background: transparent;
+}
+.lane-cells {
+position: absolute; inset: 0;
+display: grid;
+/* gap=0 so adjacent cells form a continuous bar */
+}
+.cell {
+background: var(--idle);
+border-right: 1px solid #ffffff;
+transition: background .12s, opacity .12s;
+}
+.cell:last-child { border-right: none; }
+.cell.work { background: var(--idle); }   /* assigned work, not yet executed */
+.cell.active { background: var(--active); }
+.cell.done   { background: var(--active); opacity: 0.55; }
+.cell.idle {
+background: repeating-linear-gradient(
+45deg,
+var(--idle) 0 3px,
+var(--idle-stripe) 3px 6px
+);
+}
+.cell.idle.passed {
+opacity: 0.6;
+}
+
+/* Time cursor sweeping across */
+.time-cursor {
+position: absolute;
+top: 4px; bottom: 4px;
+width: 2px;
+background: var(--fg);
+opacity: 0.55;
+pointer-events: none;
+transition: left .05s linear;
+}
+
+/* Time axis */
+.axis {
+display: flex; justify-content: space-between;
+margin-top: 4px;
+padding: 0 2px;
+font-family: var(--mono);
+font-size: 9px;
+color: var(--soft-fg);
+}
+
+/* Metrics */
+.metrics {
+display: grid;
+grid-template-columns: 1fr 1fr 1fr;
+gap: 8px;
+}
+.metric {
+border: 1px solid var(--border);
+border-radius: 4px;
+padding: 8px 10px;
+background: var(--soft);
+}
+.metric .k {
+font-size: 9.5px;
+text-transform: uppercase;
+letter-spacing: 0.1em;
+color: var(--soft-fg);
+}
+.metric .v {
+font-family: var(--mono);
+font-size: 14px;
+color: var(--fg);
+margin-top: 2px;
+font-weight: 500;
+}
+.metric .v.bad  { color: var(--bad); }
+.metric .v.good { color: var(--good); }
+
+/* Input distribution legend */
+.legend {
+display: flex; gap: 14px; flex-wrap: wrap;
+font-size: 10.5px;
+color: var(--muted);
+justify-content: center;
+}
+.legend .sw {
+display: inline-block;
+width: 10px; height: 10px;
+border-radius: 2px;
+margin-right: 5px;
+vertical-align: -1px;
+}
+.legend .sw.active { background: var(--active); }
+.legend .sw.idle {
+background: repeating-linear-gradient(
+45deg,
+var(--idle) 0 3px,
+var(--idle-stripe) 3px 6px
+);
+}
+
+.stats {
+display: flex; justify-content: center; gap: 22px;
+font-size: 11px; color: var(--muted);
+padding-top: 2px;
+flex-wrap: wrap;
+}
+.stats b { color: var(--fg); font-weight: 500; font-family: var(--mono); }
+</style>
+</head>
+<body>
+<div class="root" id="root">
+<div class="hint" id="hint">Hover to play</div>
+
+<div class="phase">
+<span class="phase-tag" id="phase-tag">BASELINE</span>
+<span class="phase-desc" id="phase-desc">one string per thread · warp waits for the longest lane</span>
+</div>
+
+<div class="section">
+<div class="label">
+<span class="left">Warp <span class="dim-text">32 threads · each row = one lane, executing left-to-right</span></span>
+<span class="right" id="cycle-label">cycle 0 / 0</span>
+</div>
+<div class="gantt-wrap">
+<div class="gantt" id="gantt"></div>
+<div class="time-cursor" id="time-cursor"></div>
+<div class="axis">
+<span>0</span>
+<span id="axis-mid">16</span>
+<span id="axis-end">32</span>
+</div>
+</div>
+<div class="legend">
+<span><span class="sw active"></span>decoding a code</span>
+<span><span class="sw idle"></span>idle, waiting for the warp</span>
+</div>
+</div>
+
+<div class="metrics">
+<div class="metric">
+<div class="k">Warp cycles</div>
+<div class="v" id="m-cycles">0</div>
+</div>
+<div class="metric">
+<div class="k">Total work</div>
+<div class="v" id="m-work">128 codes</div>
+</div>
+<div class="metric">
+<div class="k">Execution efficiency</div>
+<div class="v" id="m-eff">—</div>
+</div>
+</div>
+</div>
+
+<script>
+const WARP   = 32;
+const TOTAL_CODES = 128;
+
+// Baseline: skewed string lengths per lane. Sum = 128, max = 32 at lane 31.
+// One dramatic tail (32), a couple mid-sized (16, 8), the rest 1–6.
+const BASELINE_LEN = [
+1, 1, 2, 1, 1, 3, 2, 1,    //  12
+4, 1, 1, 2, 8, 1, 1, 2,    //  20
+1, 1, 4, 1, 6, 1, 1, 3,    //  18
+6, 1, 2, 1, 1,16, 2,32,    //  61
+];                            // total 111 — placeholder; autotuned below
+
+const MAX_BASELINE = Math.max.apply(null, BASELINE_LEN);
+const SPLIT_LEN_PER_LANE = TOTAL_CODES / WARP; // 4
+
+// Animation timing
+const NAIVE_LEN    = 6500;   // baseline phase duration
+const TRANS_LEN    = 1200;
+const SPLIT_LEN    = 4500;   // split phase duration
+const TAIL_LEN     = 1500;
+const TOTAL        = NAIVE_LEN + TRANS_LEN + SPLIT_LEN + TAIL_LEN;
+
+const $ = id => document.getElementById(id);
+const root = $('root'),
+phaseTag = $('phase-tag'),
+phaseDesc = $('phase-desc'),
+ganttEl = $('gantt'),
+cursorEl = $('time-cursor'),
+cycleLabel = $('cycle-label'),
+mCycles = $('m-cycles'),
+mWork = $('m-work'),
+mEff = $('m-eff'),
+hint = $('hint');
+
+// Tune baseline to exactly TOTAL_CODES, keeping lane 31 fixed as the laggard.
+let baselineSum = BASELINE_LEN.reduce((a, b) => a + b, 0);
+let deficit = TOTAL_CODES - baselineSum;
+// Spread positive deficit across short lanes (round-robin), without exceeding 6.
+// Skip lane 31 — we want the laggard to stay at 32 exactly.
+const SPREAD_ORDER = [9, 19, 21, 25, 13, 11, 16, 4, 0, 7, 23, 17, 14];
+let si = 0;
+while (deficit > 0) {
+const lane = SPREAD_ORDER[si % SPREAD_ORDER.length];
+if (BASELINE_LEN[lane] < 6) { BASELINE_LEN[lane] += 1; deficit -= 1; }
+si += 1;
+}
+baselineSum = BASELINE_LEN.reduce((a, b) => a + b, 0);
+
+const BASELINE_MAX = Math.max.apply(null, BASELINE_LEN);
+
+// Build lanes. Each lane gets MAX cells of width.
+let cellEls = []; // cellEls[lane] = array of cell divs
+function buildGantt(maxCells, perLaneWork) {
+ganttEl.innerHTML = '';
+cellEls = [];
+for (let lane = 0; lane < WARP; lane++) {
+const id = document.createElement('div');
+id.className = 'lane-id';
+id.textContent = lane;
+ganttEl.appendChild(id);
+
+const track = document.createElement('div');
+track.className = 'lane-track';
+const cells = document.createElement('div');
+cells.className = 'lane-cells';
+cells.style.gridTemplateColumns = `repeat(${maxCells}, 1fr)`;
+const laneCells = [];
+for (let i = 0; i < maxCells; i++) {
+const c = document.createElement('div');
+c.className = 'cell';
+// Idle if past this lane's work
+if (i >= perLaneWork[lane]) c.classList.add('idle');
+else c.classList.add('work');
+cells.appendChild(c);
+laneCells.push(c);
+}
+track.appendChild(cells);
+ganttEl.appendChild(track);
+cellEls.push(laneCells);
+}
+}
+
+// Update cell states based on current cycle
+function renderProgress(cycle, perLaneWork, maxCells) {
+for (let lane = 0; lane < WARP; lane++) {
+const work = perLaneWork[lane];
+const cells = cellEls[lane];
+for (let i = 0; i < maxCells; i++) {
+const c = cells[i];
+c.className = 'cell';
+if (i < work) {
+if (i < cycle) c.classList.add('done');
+else if (i === cycle) c.classList.add('active');
+else c.classList.add('work');
+} else {
+c.classList.add('idle');
+if (i < cycle) c.classList.add('passed');
+}
+}
+}
+// Time cursor position: lerp to right edge over (cycle / maxCells)
+// We position based on the first lane's cells layout for pixel accuracy
+const trackRect = ganttEl.querySelector('.lane-track').getBoundingClientRect();
+const wrapRect = ganttEl.parentElement.getBoundingClientRect();
+const left = trackRect.left - wrapRect.left;
+const trackW = trackRect.width;
+const x = left + (cycle / maxCells) * trackW;
+cursorEl.style.left = x + 'px';
+
+cycleLabel.textContent = `cycle ${cycle} / ${maxCells}`;
+}
+
+function setPhaseBaseline() {
+phaseTag.textContent = 'BASELINE';
+phaseTag.classList.remove('opt');
+phaseDesc.textContent = 'one string per thread · warp waits for the longest lane';
+}
+function setPhaseSplit() {
+phaseTag.textContent = 'SPLIT';
+phaseTag.classList.add('opt');
+phaseDesc.textContent = 'pre-partition: every thread decodes ' + SPLIT_LEN_PER_LANE + ' codes';
+}
+
+function setMetrics(cycles, eff) {
+mCycles.textContent = cycles;
+if (eff === null) {
+mEff.textContent = '—';
+mEff.className = 'v';
+} else {
+mEff.textContent = (eff * 100).toFixed(0) + '%';
+mEff.className = 'v ' + (eff < 0.5 ? 'bad' : 'good');
+}
+}
+
+// Compute execution efficiency at a given cycle:
+// active_threads / 32, averaged over cycles [0..cycle]
+function efficiencyUpTo(cycle, perLaneWork) {
+if (cycle <= 0) return null;
+let activeSum = 0;
+for (let c = 0; c < cycle; c++) {
+for (let l = 0; l < WARP; l++) if (perLaneWork[l] > c) activeSum++;
+}
+return activeSum / (cycle * WARP);
+}
+
+// ---------- Render ----------
+let currentPhase = null;
+function ensurePhase(p) {
+if (p === currentPhase) return;
+currentPhase = p;
+if (p === 'baseline') {
+setPhaseBaseline();
+document.getElementById('axis-mid').textContent = Math.floor(BASELINE_MAX / 2);
+document.getElementById('axis-end').textContent = BASELINE_MAX;
+buildGantt(BASELINE_MAX, BASELINE_LEN);
+} else {
+setPhaseSplit();
+document.getElementById('axis-mid').textContent = Math.floor(SPLIT_LEN_PER_LANE / 2);
+document.getElementById('axis-end').textContent = SPLIT_LEN_PER_LANE;
+const splitArr = new Array(WARP).fill(SPLIT_LEN_PER_LANE);
+buildGantt(SPLIT_LEN_PER_LANE, splitArr);
+}
+}
+
+function render(rawT) {
+const t = rawT % TOTAL;
+let phase, phaseT, phaseDur, perLane, maxC;
+if (t < NAIVE_LEN) {
+phase = 'baseline'; phaseT = t; phaseDur = NAIVE_LEN;
+perLane = BASELINE_LEN; maxC = BASELINE_MAX;
+} else if (t < NAIVE_LEN + TRANS_LEN) {
+phase = 'baseline'; phaseT = NAIVE_LEN; phaseDur = NAIVE_LEN;
+perLane = BASELINE_LEN; maxC = BASELINE_MAX;
+} else if (t < NAIVE_LEN + TRANS_LEN + SPLIT_LEN) {
+phase = 'split'; phaseT = t - NAIVE_LEN - TRANS_LEN; phaseDur = SPLIT_LEN;
+perLane = new Array(WARP).fill(SPLIT_LEN_PER_LANE); maxC = SPLIT_LEN_PER_LANE;
+} else {
+phase = 'split'; phaseT = SPLIT_LEN; phaseDur = SPLIT_LEN;
+perLane = new Array(WARP).fill(SPLIT_LEN_PER_LANE); maxC = SPLIT_LEN_PER_LANE;
+}
+ensurePhase(phase);
+
+// Cycle progresses linearly from 0 to maxC over phaseDur
+const cycleF = Math.min(maxC, (phaseT / phaseDur) * maxC);
+const cycle = Math.floor(cycleF);
+renderProgress(cycle, perLane, maxC);
+
+// Metrics: report after each visible cycle (live)
+if (phase === 'baseline') {
+setMetrics(cycle, cycle === 0 ? null : efficiencyUpTo(cycle, BASELINE_LEN));
+if (cycle === maxC) setMetrics(maxC, efficiencyUpTo(maxC, BASELINE_LEN));
+} else {
+setMetrics(cycle, cycle === 0 ? null : 1.0);  // split is always 100% active
+if (cycle === maxC) setMetrics(maxC, 1.0);
+}
+}
+
+let elapsed = 0, lastTs = null, hovering = false;
+root.addEventListener('mouseenter', () => { hovering = true;  hint.textContent = 'Mouse away to pause'; });
+root.addEventListener('mouseleave', () => { hovering = false; hint.textContent = 'Hover to play'; });
+root.addEventListener('click',      () => { elapsed = 0; });
+root.addEventListener('touchstart', () => { hovering = true;  hint.textContent = 'Tap to restart'; }, { passive: true });
+
+function tick(now) {
+if (lastTs !== null && hovering) elapsed += (now - lastTs);
+lastTs = now;
+render(elapsed);
+requestAnimationFrame(tick);
+}
+render(0);
+requestAnimationFrame(tick);
+</script>
+
+<script>
+(function() {
+function fit() {
+if (window.frameElement) {
+const h = Math.ceil(document.documentElement.getBoundingClientRect().height);
+window.frameElement.style.setProperty('height', h + 'px', 'important');
+}
+}
+if (window.ResizeObserver) new ResizeObserver(fit).observe(document.documentElement);
+window.addEventListener('load', fit);
+window.addEventListener('resize', fit);
+fit();
+})();
+</script>
+</body>
+</html>
