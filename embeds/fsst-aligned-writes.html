@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aligned memory writes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root {
+color-scheme: light;
+--bg: #ffffff;
+--fg: #0a0a0a;
+--muted: #525252;
+--soft-fg: #8c8c8c;
+--border: #e5e5e5;
+--soft: #fafafa;
+
+--u8:   #e5484d;
+--u32:  #f5a524;
+--u64:  #30a46c;
+--u128: #0091ff;
+
+--u128-soft: rgba(0,145,255,.12);
+--stalled: #e5484d;
+--stalled-soft: rgba(229,72,77,.08);
+
+--fast: #30a46c;
+--slow: #b48a3d;
+
+--sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+--mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body {
+margin: 0; padding: 0;
+background: #ffffff;
+color: var(--fg);
+font-family: var(--sans);
+font-size: 13px;
+line-height: 1.4;
+-webkit-font-smoothing: antialiased;
+-moz-osx-font-smoothing: grayscale;
+}
+.root {
+max-width: 640px;
+margin: 0 auto;
+padding: 22px 24px 18px;
+display: flex; flex-direction: column; gap: 14px;
+}
+.hint {
+text-align: center;
+color: var(--muted);
+font-size: 11px;
+font-style: italic;
+user-select: none;
+}
+
+.phase {
+display: flex; align-items: center; justify-content: center; gap: 14px;
+padding: 4px 0 2px;
+flex-wrap: wrap;
+}
+.phase-tag {
+font-family: var(--mono);
+font-size: 11px;
+font-weight: 500;
+letter-spacing: 0.12em;
+padding: 4px 10px;
+border-radius: 4px;
+border: 1px solid var(--stalled);
+color: var(--stalled);
+background: var(--stalled-soft);
+transition: all .3s ease;
+}
+.phase-tag.opt {
+border-color: var(--u128);
+color: var(--u128);
+background: var(--u128-soft);
+}
+.phase-desc {
+font-size: 12px;
+color: var(--muted);
+transition: opacity .3s;
+}
+
+.section { display: flex; flex-direction: column; gap: 6px; }
+.section.dim { opacity: 0.32; transition: opacity .4s; }
+.section.dim .label { color: var(--soft-fg); }
+.label {
+display: flex; align-items: center; gap: 10px; justify-content: space-between;
+font-size: 10px;
+text-transform: uppercase;
+letter-spacing: 0.12em;
+color: var(--muted);
+font-weight: 500;
+}
+.label .left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.label .right {
+font-size: 10px;
+letter-spacing: 0.05em;
+text-transform: none;
+color: var(--soft-fg);
+font-family: var(--mono);
+}
+.dim-text {
+color: var(--soft-fg);
+font-weight: 400;
+text-transform: none;
+letter-spacing: 0;
+}
+.speed-tag {
+font-family: var(--mono);
+font-size: 9.5px;
+font-weight: 500;
+padding: 1px 6px;
+border-radius: 999px;
+text-transform: none;
+letter-spacing: 0;
+border: 1px solid;
+}
+.speed-tag.fast { color: var(--fast); border-color: rgba(48,164,108,.4); background: rgba(48,164,108,.07); }
+.speed-tag.slow { color: var(--slow); border-color: rgba(180,138,61,.4);  background: rgba(180,138,61,.07); }
+
+/* Compressed input strip */
+.compressed-wrap { position: relative; }
+.compressed-strip {
+display: grid;
+grid-template-columns: repeat(8, 1fr);
+gap: 2px;
+}
+.code-box {
+height: 30px;
+border: 1px solid var(--border);
+border-radius: 3px;
+background: var(--soft);
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+font-family: var(--mono);
+line-height: 1.15;
+padding: 1px 2px;
+overflow: hidden;
+transition: background .15s, border-color .15s, opacity .25s;
+}
+.code-sym {
+font-size: 9.5px;
+color: var(--fg);
+white-space: nowrap;
+text-overflow: ellipsis;
+overflow: hidden;
+max-width: 100%;
+}
+.code-len {
+font-size: 8px;
+color: var(--soft-fg);
+margin-top: 1px;
+}
+.code-box.consumed {
+opacity: 0.35;
+}
+.code-box.active {
+background: var(--u128-soft);
+border-color: var(--u128);
+}
+
+/* Register lanes (low / mid / high) stacked vertically — one row per u64 */
+.register { display: flex; flex-direction: column; gap: 4px; }
+.lane { display: flex; align-items: center; gap: 8px; }
+.lane-name {
+font-family: var(--mono);
+font-size: 10.5px;
+color: var(--soft-fg);
+width: 32px;
+text-align: right;
+}
+.lane-cells { display: flex; gap: 2px; position: relative; }
+/* Each u64 lane = two 32-bit hardware registers. Add a visible gap between
+bytes 3 and 4 to mark the boundary. */
+.lane-cells > .cell:nth-child(5) { margin-left: 8px; }
+.cell {
+width: 22px; height: 26px;
+border: 1px solid var(--border);
+border-radius: 3px;
+background: var(--soft);
+font-family: var(--mono);
+font-size: 11.5px;
+color: transparent;
+display: flex; align-items: center; justify-content: center;
+line-height: 1;
+transition: background .08s, color .08s, border-color .08s;
+}
+.cell.filled {
+color: var(--fg);
+background: #ededeb;
+border-color: #cccccc;
+}
+.cell.flush-u8   { background: var(--u8);   border-color: var(--u8);   color: white; }
+.cell.flush-u32  { background: var(--u32);  border-color: var(--u32);  color: white; }
+.cell.flush-u64  { background: var(--u64);  border-color: var(--u64);  color: white; }
+.cell.flush-u128 { background: var(--u128); border-color: var(--u128); color: white; }
+
+/* LSU instruction queue */
+.queue { display: flex; gap: 4px; align-items: center; }
+.qslot {
+flex: 1; height: 30px;
+border: 1px solid var(--border);
+border-radius: 4px;
+background: var(--soft);
+display: flex; align-items: center; justify-content: center;
+font-family: var(--mono);
+font-size: 11px;
+font-weight: 500;
+color: transparent;
+transition: all .08s;
+}
+.qslot.has { color: white; }
+.qslot.u8   { background: var(--u8);   border-color: var(--u8); }
+.qslot.u32  { background: var(--u32);  border-color: var(--u32); }
+.qslot.u64  { background: var(--u64);  border-color: var(--u64); }
+.qslot.u128 { background: var(--u128); border-color: var(--u128); }
+
+.status {
+font-size: 10px;
+padding: 2px 8px;
+border-radius: 999px;
+font-weight: 500;
+text-transform: uppercase;
+letter-spacing: 0.08em;
+opacity: 0;
+transition: opacity .25s;
+white-space: nowrap;
+}
+.status.show { opacity: 1; }
+.status.stalled { color: var(--stalled); background: var(--stalled-soft); border: 1px solid var(--stalled); }
+.status.healthy { color: var(--u128); background: var(--u128-soft); border: 1px solid var(--u128); }
+
+/* Memory pipeline */
+.pipeline-wrap {
+position: relative;
+margin-top: 2px;
+height: 30px;
+background: var(--soft);
+border: 1px solid var(--border);
+border-radius: 4px;
+overflow: hidden;
+}
+.pipeline-stages {
+position: absolute;
+inset: 0;
+display: grid;
+grid-template-columns: 1fr 1fr 1fr;
+pointer-events: none;
+}
+.pipeline-stage {
+border-right: 1px dashed var(--border);
+display: flex; align-items: center; justify-content: center;
+font-family: var(--mono);
+font-size: 9.5px;
+color: var(--soft-fg);
+letter-spacing: 0.05em;
+}
+.pipeline-stage:last-child { border-right: none; }
+.txn {
+position: absolute;
+top: 5px;
+height: 18px;
+border-radius: 3px;
+color: white;
+font-family: var(--mono);
+font-size: 9.5px;
+font-weight: 500;
+display: flex; align-items: center; justify-content: center;
+white-space: nowrap;
+box-shadow: 0 1px 2px rgba(0,0,0,.08);
+}
+.txn.u8   { background: var(--u8);   }
+.txn.u32  { background: var(--u32);  }
+.txn.u64  { background: var(--u64);  }
+.txn.u128 { background: var(--u128); }
+
+/* Global memory */
+.memory-wrap { position: relative; }
+.memory {
+display: grid;
+grid-template-columns: repeat(48, 1fr);
+gap: 1px;
+background: var(--border);
+border: 1px solid var(--border);
+border-radius: 4px;
+overflow: hidden;
+}
+.mcell {
+height: 22px;
+background: var(--soft);
+font-family: var(--mono);
+font-size: 9.5px;
+color: transparent;
+display: flex; align-items: center; justify-content: center;
+line-height: 1;
+transition: background .12s, color .12s;
+}
+.mcell.w-u8   { background: var(--u8);   color: white; }
+.mcell.w-u32  { background: var(--u32);  color: white; }
+.mcell.w-u64  { background: var(--u64);  color: white; }
+.mcell.w-u128 { background: var(--u128); color: white; }
+.mcell.prefill { background: #c2c2c2; color: #fff; }
+.mcell.align-16 { box-shadow: inset 2px 0 0 0 var(--fg); }
+.mcell.align-8  { box-shadow: inset 1px 0 0 0 #999; }
+.mcell.align-16.align-8 { box-shadow: inset 2px 0 0 0 var(--fg); }
+
+.axis {
+display: grid;
+grid-template-columns: repeat(48, 1fr);
+margin-top: 3px;
+font-family: var(--mono);
+font-size: 9px;
+color: var(--soft-fg);
+}
+.tick { grid-column: span 16; text-align: left; padding-left: 1px; }
+
+.stats {
+display: flex; justify-content: center; gap: 22px;
+font-size: 11px; color: var(--muted);
+padding-top: 2px;
+flex-wrap: wrap;
+}
+.stats b { color: var(--fg); font-weight: 500; font-family: var(--mono); }
+.stats .chip {
+display: inline-block;
+padding: 1px 6px;
+border-radius: 3px;
+font-family: var(--mono);
+font-size: 10.5px;
+font-weight: 500;
+color: white;
+margin-left: 2px;
+}
+.chip.u8   { background: var(--u8); }
+.chip.u32  { background: var(--u32); }
+.chip.u64  { background: var(--u64); }
+.chip.u128 { background: var(--u128); }
+.chip.none { background: transparent; color: var(--soft-fg); }
+</style>
+</head>
+<body>
+<div class="root" id="root">
+<div class="hint" id="hint">Hover to play</div>
+
+<div class="phase">
+<span class="phase-tag" id="phase-tag">NAIVE</span>
+<span class="phase-desc" id="phase-desc">st.global.u8 per decoded byte</span>
+</div>
+
+<div class="section">
+<div class="label">
+<span class="left">Compressed input <span class="dim-text">FSST codes · 1 byte each → variable-length symbol</span></span>
+<span class="right" id="in-pos-label">in_pos = 0 / 8</span>
+</div>
+<div class="compressed-wrap">
+<div class="compressed-strip" id="compressed-strip"></div>
+</div>
+</div>
+
+<div class="section dim" id="reg-section">
+<div class="label">
+<span class="left">
+Scratch <span class="dim-text">3 × u64 = 6 × 32-bit registers</span>
+<span class="speed-tag fast">~1 cycle / access</span>
+</span>
+<span class="right" id="reg-count">cursor = 0 / 24</span>
+</div>
+<div class="register" id="register"></div>
+</div>
+
+<div class="section">
+<div class="label">
+<span class="left">
+LSU instruction queue
+<span class="speed-tag slow">1 entry / store · drains via L1 → L2 → DRAM</span>
+</span>
+<span class="status" id="queue-status"></span>
+</div>
+<div class="queue" id="queue"></div>
+<div class="pipeline-wrap" id="pipeline">
+<div class="pipeline-stages">
+<div class="pipeline-stage">L1</div>
+<div class="pipeline-stage">L2</div>
+<div class="pipeline-stage">DRAM</div>
+</div>
+</div>
+</div>
+
+<div class="section">
+<div class="label">
+<span class="left">
+Global memory <span class="dim-text">out_pos starts at byte 3 · u128 store needs out_pos % 16 == 0</span>
+</span>
+</div>
+<div class="memory-wrap">
+<div class="memory" id="memory"></div>
+<div class="axis">
+<span class="tick">0</span>
+<span class="tick">16</span>
+<span class="tick">32</span>
+</div>
+</div>
+</div>
+
+<div class="stats">
+<span><b id="sBytes">0</b> bytes committed</span>
+<span>last store: <span id="sWidth" class="chip none">—</span></span>
+<span>LSU queue: <b id="sQueue">0 / 8</b></span>
+</div>
+</div>
+
+<script>
+// Two real URLs concatenated — what the FSST kernel actually decodes.
+const DATA = "https://polarsignals.com/bloghttps://vortex.dev"; // 47 chars
+
+// FSST codes: each is 1 byte in the compressed stream, expands via the symbol
+// table to a variable-length symbol (1–8 bytes). These 8 codes decode to DATA.
+const CODES = [
+{ sym: 'https://', len: 8 },
+{ sym: 'polar',    len: 5 },
+{ sym: 'signals',  len: 7 },
+{ sym: '.com',     len: 4 },
+{ sym: '/blog',    len: 5 },
+{ sym: 'https://', len: 8 },
+{ sym: 'vortex',   len: 6 },
+{ sym: '.dev',     len: 4 },
+];
+{ let off = 0; CODES.forEach(c => { c.cumStart = off; off += c.len; c.cumEnd = off; }); }
+
+// `out_pos` starts at byte 3 → motivates the prologue alignment dance.
+// (In the real kernel this comes from output_offsets[sid] for string sid.)
+const OUT_POS_START = 3;
+// Bytes 0–2 hold the tail of the previous string (here, "com") — explains why
+// out_pos starts at 3 rather than 0.
+const PREFILL = ['c', 'o', 'm'];
+const MEM_LEN  = 48;
+const REG_LEN  = 24;
+const QCAP     = 8;
+
+// Sequence of stores actually emitted by Scratch::drain() starting from
+// out_pos=3 with cursor=24:
+//   cursor=24, out_pos=3:  u128/u64/u32/u16 fail alignment → fire u8
+//   cursor=23, out_pos=4:  out_pos%4==0, cursor≥4 → fire u32 (widest allowed)
+//   cursor=19, out_pos=8:  out_pos%8==0, cursor≥8 → fire u64
+//   cursor=11, out_pos=16: cursor<16 ⇒ exit drain loop, refill via push()
+//   cursor=24, out_pos=16: out_pos%16==0, cursor≥16 → fire u128 (steady state)
+//   cursor=24, out_pos=32: same → fire u128
+const STORE_SEQ = [
+{ width:  1, lbl: 'u8'   },
+{ width:  4, lbl: 'u32'  },
+{ width:  8, lbl: 'u64'  },
+{ width: 16, lbl: 'u128' },
+{ width: 16, lbl: 'u128' },
+];
+{ let off = 0; STORE_SEQ.forEach(s => { s.cumStart = off; off += s.width; s.cumEnd = off; }); }
+
+// ---------- Universal pipeline constants ----------
+// LSU dispatches one store per fixed interval — independent of store width.
+// Each transaction takes TXN_LATENCY to traverse the global-memory pipeline.
+const LSU_DISPATCH = 700;    // ms — one LSU entry freed per this interval
+const TXN_LATENCY  = 1800;   // ms — L1 → L2 → DRAM transit, identical per store
+
+// ---------- NAIVE phase ----------
+// Per-byte st.global.u8: 1 byte produced every NAIVE_PRODUCE, faster than the
+// LSU can dispatch → queue saturates (Stall LG Throttle).
+const NAIVE_PRODUCE = 220;
+const NAIVE_LEN     = 5500;
+
+// ---------- OPTIMIZED phase ----------
+// Producer (Scratch::push) is essentially free in register cycles. The cadence
+// here is set by the LSU. Each pre-store interval, the register refills back
+// toward cursor=24, then drain() fires and cursor drops by the store width.
+const INITIAL_FILL = 1500;
+const STORE_PHASE  = STORE_SEQ.length * LSU_DISPATCH;
+const OPT_TAIL     = 1400;
+const OPT_LEN      = INITIAL_FILL + STORE_PHASE + TXN_LATENCY + OPT_TAIL;
+
+const TRANS_LEN    = 900;
+const FINAL_TAIL   = 1500;
+const TOTAL        = NAIVE_LEN + TRANS_LEN + OPT_LEN + FINAL_TAIL;
+
+// ---------- DOM build ----------
+const $ = id => document.getElementById(id);
+const phaseTag = $('phase-tag'), phaseDesc = $('phase-desc'),
+regSection = $('reg-section'), regEl = $('register'), regCount = $('reg-count'),
+queueEl = $('queue'), queueStatus = $('queue-status'),
+memEl = $('memory'),
+pipelineEl = $('pipeline'),
+stripEl = $('compressed-strip'),
+inPosLabel = $('in-pos-label'),
+sBytes = $('sBytes'), sWidth = $('sWidth'), sQueue = $('sQueue'),
+hint = $('hint'), root = $('root');
+
+const regCells = [];
+['low','mid','high'].forEach(name => {
+const lane = document.createElement('div'); lane.className = 'lane';
+const nm = document.createElement('div'); nm.className = 'lane-name'; nm.textContent = name;
+const cells = document.createElement('div'); cells.className = 'lane-cells';
+for (let i = 0; i < 8; i++) { const c = document.createElement('div'); c.className = 'cell'; cells.appendChild(c); regCells.push(c); }
+lane.appendChild(nm); lane.appendChild(cells); regEl.appendChild(lane);
+});
+
+const codeBoxes = [];
+CODES.forEach(c => {
+const box = document.createElement('div');
+box.className = 'code-box';
+box.innerHTML = `<span class="code-sym">${c.sym}</span><span class="code-len">${c.len}B</span>`;
+stripEl.appendChild(box); codeBoxes.push(box);
+});
+
+const qSlots = [];
+for (let i = 0; i < QCAP; i++) { const s = document.createElement('div'); s.className = 'qslot'; queueEl.appendChild(s); qSlots.push(s); }
+
+const memCells = [];
+for (let i = 0; i < MEM_LEN; i++) {
+const c = document.createElement('div'); c.className = 'mcell';
+if (i % 16 === 0) c.classList.add('align-16');
+else if (i % 8 === 0) c.classList.add('align-8');
+memEl.appendChild(c); memCells.push(c);
+}
+
+// ---------- Rendering primitives ----------
+function setPhase(p) {
+if (p === 'naive') {
+phaseTag.textContent = 'NAIVE'; phaseTag.classList.remove('opt');
+phaseDesc.textContent = 'st.global.u8 per decoded byte';
+regSection.classList.add('dim');
+} else {
+phaseTag.textContent = 'OPTIMIZED'; phaseTag.classList.add('opt');
+phaseDesc.textContent = 'buffer in registers, emit widest aligned store';
+regSection.classList.remove('dim');
+}
+}
+
+function renderRegisterCells(regOffset, cursor, flash) {
+for (let i = 0; i < REG_LEN; i++) {
+const cell = regCells[i];
+cell.className = 'cell';
+if (i < cursor) {
+const idx = regOffset + i;
+cell.textContent = (idx >= 0 && idx < DATA.length) ? DATA[idx] : '';
+cell.classList.add('filled');
+if (flash && i < flash.width) cell.classList.add('flush-' + flash.lbl);
+} else {
+cell.textContent = '';
+}
+}
+regCount.textContent = 'cursor = ' + cursor + ' / 24';
+}
+
+function renderMemory(committed, ptr) {
+for (let i = 0; i < MEM_LEN; i++) {
+const cell = memCells[i];
+cell.textContent = '';
+cell.className = 'mcell';
+if (i % 16 === 0) cell.classList.add('align-16');
+else if (i % 8 === 0) cell.classList.add('align-8');
+}
+// Tail of the previous string (e.g. "com") sitting in bytes [0, out_pos).
+for (let i = 0; i < PREFILL.length && i < OUT_POS_START && i < MEM_LEN; i++) {
+memCells[i].textContent = PREFILL[i];
+memCells[i].classList.add('prefill');
+}
+committed.forEach(w => {
+for (let i = w.from; i < w.to && i < MEM_LEN; i++) {
+const dataIdx = i - OUT_POS_START;
+if (dataIdx >= 0 && dataIdx < DATA.length) memCells[i].textContent = DATA[dataIdx];
+memCells[i].classList.add('w-' + w.lbl);
+}
+});
+}
+
+function renderQueue(items, status) {
+for (let i = 0; i < QCAP; i++) {
+const slot = qSlots[i];
+slot.className = 'qslot'; slot.textContent = '';
+const it = items[i];
+if (it) { slot.classList.add('has', it.cls); slot.textContent = it.text; }
+}
+if (status === 'stalled') {
+queueStatus.className = 'status show stalled'; queueStatus.textContent = '⚠ LG Throttle';
+} else if (status === 'healthy') {
+queueStatus.className = 'status show healthy'; queueStatus.textContent = 'HEALTHY';
+} else {
+queueStatus.className = 'status';
+}
+sQueue.textContent = items.filter(Boolean).length + ' / 8';
+}
+
+function renderPipeline(txns) {
+pipelineEl.querySelectorAll('.txn').forEach(e => e.remove());
+const pipelineWidth = pipelineEl.clientWidth || 712;
+txns.forEach(t => {
+if (t.progress < 0 || t.progress > 1) return;
+const el = document.createElement('div');
+el.className = 'txn ' + t.lbl;
+const pillWidth = Math.max(20, (t.width / 16) * 56);
+if (pillWidth >= 34) el.textContent = t.lbl;
+el.style.width = pillWidth + 'px';
+el.style.left = ((pipelineWidth - pillWidth) * t.progress) + 'px';
+pipelineEl.appendChild(el);
+});
+}
+
+function renderCompressedStrip(bytesConsumed) {
+let idx = CODES.length;
+for (let i = 0; i < CODES.length; i++) {
+if (bytesConsumed < CODES[i].cumEnd) { idx = i; break; }
+}
+codeBoxes.forEach((box, i) => {
+box.classList.toggle('consumed', i < idx);
+box.classList.toggle('active', i === idx);
+});
+inPosLabel.textContent = `in_pos = ${Math.min(idx, CODES.length)} / ${CODES.length}`;
+}
+
+function setLastWidth(lbl) {
+sWidth.className = 'chip ' + (lbl || 'none');
+sWidth.textContent = lbl || '—';
+}
+
+// ---------- NAIVE phase ----------
+function frameNaive(t) {
+const attempts   = Math.floor(t / NAIVE_PRODUCE);
+const dispatched = Math.floor(t / LSU_DISPATCH);
+const queued     = Math.min(QCAP, Math.max(0, attempts - dispatched));
+const stalled    = queued >= QCAP;
+
+const txns = [];
+const committed = [];
+for (let i = 0; i < dispatched; i++) {
+const dispatchT = (i + 1) * LSU_DISPATCH;
+const commitT = dispatchT + TXN_LATENCY;
+if (t < commitT) {
+const progress = (t - dispatchT) / TXN_LATENCY;
+if (progress >= 0 && progress < 1) txns.push({ lbl: 'u8', width: 1, progress });
+} else {
+committed.push({ from: OUT_POS_START + i, to: OUT_POS_START + i + 1, lbl: 'u8' });
+}
+}
+
+const items = [];
+for (let i = 0; i < queued; i++) {
+const byteIdx = dispatched + i;
+items[i] = { text: byteIdx < DATA.length ? DATA[byteIdx] : '?', cls: 'u8' };
+}
+while (items.length < QCAP) items.push(null);
+
+renderRegisterCells(0, 0, null);
+renderQueue(items, stalled ? 'stalled' : null);
+renderPipeline(txns);
+renderMemory(committed, OUT_POS_START + committed.length);
+renderCompressedStrip(dispatched + queued);
+setLastWidth(committed.length > 0 ? 'u8' : null);
+sBytes.textContent = committed.length;
+}
+
+// ---------- OPTIMIZED phase ----------
+// Per LSU slot: pre-store (cursor refills to 24 via fast push()), then drain()
+// fires; cursor drops by store width and bytes slide low-ward. Steady state
+// hits u128 every slot.
+function frameOpt(localT) {
+if (localT < INITIAL_FILL) {
+const cursor = Math.round(REG_LEN * (localT / INITIAL_FILL));
+renderRegisterCells(0, cursor, null);
+renderQueue(new Array(QCAP).fill(null), null);
+renderPipeline([]);
+renderMemory([], OUT_POS_START);
+renderCompressedStrip(cursor);
+setLastWidth(null);
+sBytes.textContent = 0;
+return;
+}
+
+const optT = localT - INITIAL_FILL;
+const committed = [];
+const inFlight = [];
+let activeStoreIdx = -1; // store currently in the LSU queue (pre-dispatch)
+
+for (let i = 0; i < STORE_SEQ.length; i++) {
+const queueT    = i * LSU_DISPATCH;            // enters LSU queue
+const dispatchT = (i + 1) * LSU_DISPATCH;      // leaves queue, enters L1→L2→DRAM
+const commitT   = dispatchT + TXN_LATENCY;     // reaches DRAM
+const s = STORE_SEQ[i];
+
+if (optT >= commitT) {
+committed.push({ from: OUT_POS_START + s.cumStart, to: OUT_POS_START + s.cumEnd, lbl: s.lbl });
+} else if (optT >= dispatchT) {
+inFlight.push({ lbl: s.lbl, width: s.width, progress: (optT - dispatchT) / TXN_LATENCY });
+} else if (optT >= queueT) {
+activeStoreIdx = i;
+}
+}
+
+// Register window: shifts low-ward by store.width after each dispatch
+let regOffset = 0;
+for (let i = 0; i < STORE_SEQ.length; i++) {
+if (optT >= (i + 1) * LSU_DISPATCH) regOffset += STORE_SEQ[i].width;
+}
+
+// Cursor: drops at dispatch, then refills toward 24 before the next dispatch.
+let cursor = REG_LEN;
+let flash = null;
+if (activeStoreIdx >= 0) {
+flash = { width: STORE_SEQ[activeStoreIdx].width, lbl: STORE_SEQ[activeStoreIdx].lbl };
+}
+// Make the cursor briefly drop right at the dispatch moment for each store.
+// (Visual sugar: show a quick dip and rebound.)
+for (let i = 0; i <= STORE_SEQ.length; i++) {
+const dispatchT = (i + 1) * LSU_DISPATCH;
+const since = optT - dispatchT;
+if (since >= 0 && since < 200 && i < STORE_SEQ.length) {
+// Right after dispatch i: cursor briefly at (24 - width), then refills
+const dipFrac = 1 - (since / 200); // 1 → 0
+cursor = Math.round(REG_LEN - STORE_SEQ[i].width * dipFrac);
+}
+}
+// Cap cursor at how much data is left to feed it from the stream
+const dataLeft = DATA.length - regOffset;
+if (cursor > dataLeft) cursor = Math.max(0, dataLeft);
+renderRegisterCells(regOffset, cursor, flash);
+
+const items = new Array(QCAP).fill(null);
+if (activeStoreIdx >= 0) {
+const s = STORE_SEQ[activeStoreIdx];
+items[0] = { text: s.lbl, cls: s.lbl };
+}
+const showStatus = (inFlight.length > 0 || activeStoreIdx >= 0) ? 'healthy' : null;
+renderQueue(items, showStatus);
+
+renderPipeline(inFlight);
+
+const ptr = committed.length > 0 ? committed[committed.length - 1].to : OUT_POS_START;
+renderMemory(committed, ptr);
+renderCompressedStrip(regOffset + cursor);
+
+let totalBytes = 0;
+committed.forEach(w => totalBytes += (w.to - w.from));
+sBytes.textContent = totalBytes;
+setLastWidth(committed.length > 0 ? committed[committed.length - 1].lbl : null);
+}
+
+function render(rawT) {
+const t = rawT % TOTAL;
+if (t < NAIVE_LEN) { setPhase('naive'); frameNaive(t); }
+else if (t < NAIVE_LEN + TRANS_LEN) { setPhase('naive'); frameNaive(NAIVE_LEN); }
+else {
+setPhase('opt');
+const optT = t - NAIVE_LEN - TRANS_LEN;
+frameOpt(Math.min(optT, OPT_LEN + 500));
+}
+}
+
+let elapsed = 0, lastTs = null, hovering = false;
+root.addEventListener('mouseenter', () => { hovering = true;  hint.textContent = 'Mouse away to pause'; });
+root.addEventListener('mouseleave', () => { hovering = false; hint.textContent = 'Hover to play'; });
+root.addEventListener('click',      () => { elapsed = 0; });
+root.addEventListener('touchstart', () => { hovering = true;  hint.textContent = 'Tap to restart'; }, { passive: true });
+
+function tick(now) {
+if (lastTs !== null && hovering) elapsed += (now - lastTs);
+lastTs = now;
+render(elapsed);
+requestAnimationFrame(tick);
+}
+render(0);
+requestAnimationFrame(tick);
+</script>
+
+<script>
+(function() {
+function fit() {
+if (window.frameElement) {
+const h = Math.ceil(document.documentElement.getBoundingClientRect().height);
+window.frameElement.style.setProperty('height', h + 'px', 'important');
+}
+}
+if (window.ResizeObserver) new ResizeObserver(fit).observe(document.documentElement);
+window.addEventListener('load', fit);
+window.addEventListener('resize', fit);
+fit();
+})();
+</script>
+</body>
+</html>

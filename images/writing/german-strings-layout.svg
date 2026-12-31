@@ -1,0 +1,101 @@
+<svg width="750" height="480" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 480"><rect width="100%" height="100%" fill="#ffffff"/>
+  <text style="white-space: pre;" fill="#1a202c" font-weight="600" font-size="22" text-anchor="middle" y="30" x="375">StringView Memory Layout</text>
+  <text style="white-space: pre;" fill="#2d3748" font-weight="500" font-size="16" y="70" x="50">Views Buffer</text>
+  <text style="white-space: pre; font-size: 12px;" fill="#718096" font-size="12" y="69" x="195">(128-bit / 16-byte views)</text>
+  <g transform="translate(50, 110)">
+    <rect rx="3" stroke-width="2" stroke="#38b2ac" fill="none" height="50" width="280" y="0" x="0"></rect>
+    <line stroke-width="1" stroke="#38b2ac" y2="50" x2="70" y1="0" x1="70"></line>
+    <line opacity="0.3" stroke-dasharray="2,2" stroke-width="1" stroke="#38b2ac" y2="50" x2="140" y1="0" x1="140"></line>
+    <line opacity="0.3" stroke-dasharray="2,2" stroke-width="1" stroke="#38b2ac" y2="50" x2="210" y1="0" x1="210"></line>
+    <rect rx="2" opacity="0.7" fill="#e6fffa" height="46" width="66" y="2" x="2"></rect>
+    <rect rx="2" opacity="0.5" fill="#b2f5ea" height="46" width="206" y="2" x="72"></rect>
+    <text style="white-space: pre;" font-weight="500" fill="#065666" font-size="11" text-anchor="middle" y="20" x="35">length</text>
+    <text style="white-space: pre;" font-weight="600" fill="#1a202c" font-size="12" text-anchor="middle" y="35" x="35">5</text>
+    <text style="white-space: pre;" font-weight="500" fill="#065666" font-size="11" text-anchor="middle" y="20" x="175">string value (padded with 0)</text>
+    <text style="white-space: pre;" font-weight="600" fill="#1a202c" font-size="12" text-anchor="middle" y="35" x="175">"hello" + padding</text>
+    <text style="white-space: pre; font-size: 9px;" fill="#a0aec0" font-size="9" y="-5" x="0">0</text>
+    <text style="white-space: pre; font-size: 9px;" fill="#a0aec0" font-size="9" y="-5" x="60">31</text>
+    <text style="white-space: pre; font-size: 9px;" fill="#a0aec0" font-size="9" y="-5" x="270">127</text>
+  </g>
+  <g transform="translate(50, 200)">
+    <rect rx="3" stroke-width="2" stroke="#ed8936" fill="none" height="50" width="280" y="0" x="0"></rect>
+    <line stroke-width="1" stroke="#ed8936" y2="50" x2="70" y1="0" x1="70"></line>
+    <line stroke-width="1" stroke="#ed8936" y2="50" x2="140" y1="0" x1="140"></line>
+    <line stroke-width="1" stroke="#ed8936" y2="50" x2="210" y1="0" x1="210"></line>
+    <rect rx="2" opacity="0.7" fill="#fef5e7" height="46" width="66" y="2" x="2"></rect>
+    <rect rx="2" opacity="0.7" fill="#fed7aa" height="46" width="66" y="2" x="72"></rect>
+    <rect rx="2" opacity="0.7" fill="#fef5e7" height="46" width="66" y="2" x="142"></rect>
+    <rect rx="2" opacity="0.7" fill="#fef5e7" height="46" width="66" y="2" x="212"></rect>
+    <text style="white-space: pre;" font-weight="500" fill="#7c2d12" font-size="11" text-anchor="middle" y="20" x="35">length</text>
+    <text style="white-space: pre;" font-weight="600" fill="#1a202c" font-size="12" text-anchor="middle" y="35" x="35">28</text>
+    <text style="white-space: pre;" font-weight="500" fill="#7c2d12" font-size="11" text-anchor="middle" y="20" x="105">prefix</text>
+    <text style="white-space: pre;" font-weight="600" fill="#1a202c" font-size="12" text-anchor="middle" y="35" x="105">"This"</text>
+    <text style="white-space: pre;" font-weight="500" fill="#7c2d12" font-size="11" text-anchor="middle" y="20" x="175">buf idx</text>
+    <text style="white-space: pre;" font-weight="600" fill="#1a202c" font-size="12" text-anchor="middle" y="35" x="175">0</text>
+    <text style="white-space: pre;" font-weight="500" fill="#7c2d12" font-size="11" text-anchor="middle" y="20" x="245">offset</text>
+    <text style="white-space: pre;" font-weight="600" fill="#1a202c" font-size="12" text-anchor="middle" y="35" x="245">0</text>
+    <path marker-end="url(#arrowhead-orange)" fill="none" stroke-width="2" stroke="#ed8936" d="M 280 23 L 335 23 L 335 -45 L 381.575 -45"></path>
+    <text style="white-space: pre; font-size: 9px;" fill="#a0aec0" font-size="9" y="-95" x="130">63</text>
+    <text style="white-space: pre; font-size: 9px;" fill="#a0aec0" font-size="9" y="-95" x="200">95</text>
+    <path style="stroke-width: 2;" marker-end="url(#arrowhead-orange)" fill="none" stroke-width="2" stroke="#ed8936" d="M 281.142 205 L 347 205 L 347 -9.7 L 381 -9.7"></path>
+  </g>
+  <g transform="translate(50, 290)">
+    <rect rx="3" stroke-width="2" stroke="#9f7aea" fill="none" height="50" width="280" y="0" x="0"></rect>
+    <line stroke-width="1" stroke="#9f7aea" y2="50" x2="70" y1="0" x1="70"></line>
+    <line stroke-width="1" stroke="#9f7aea" y2="50" x2="140" y1="0" x1="140"></line>
+    <line stroke-width="1" stroke="#9f7aea" y2="50" x2="210" y1="0" x1="210"></line>
+    <rect rx="2" opacity="0.7" fill="#f3e8ff" height="46" width="66" y="2" x="2"></rect>
+    <rect rx="2" opacity="0.7" fill="#e9d8fd" height="46" width="66" y="2" x="72"></rect>
+    <rect rx="2" opacity="0.7" fill="#f3e8ff" height="46" width="66" y="2" x="142"></rect>
+    <rect rx="2" opacity="0.7" fill="#f3e8ff" height="46" width="66" y="2" x="212"></rect>
+    <text style="white-space: pre;" font-weight="500" fill="#553c9a" font-size="11" text-anchor="middle" y="20" x="35">length</text>
+    <text style="white-space: pre;" font-weight="600" fill="#1a202c" font-size="12" text-anchor="middle" y="35" x="35">28</text>
+    <text style="white-space: pre;" font-weight="500" fill="#553c9a" font-size="11" text-anchor="middle" y="20" x="105">prefix</text>
+    <text style="white-space: pre;" font-weight="600" fill="#1a202c" font-size="12" text-anchor="middle" y="35" x="105">"This"</text>
+    <text style="white-space: pre;" font-weight="500" fill="#553c9a" font-size="11" text-anchor="middle" y="20" x="175">buf idx</text>
+    <text style="white-space: pre;" font-weight="600" fill="#1a202c" font-size="12" text-anchor="middle" y="35" x="175">0</text>
+    <text style="white-space: pre;" font-weight="500" fill="#553c9a" font-size="11" text-anchor="middle" y="20" x="245">offset</text>
+    <text style="white-space: pre;" font-weight="600" fill="#1a202c" font-size="12" text-anchor="middle" y="35" x="245">0</text>
+    <path marker-end="url(#arrowhead-purple)" fill="none" stroke-width="2" stroke="#9f7aea" d="M 281 28 L 313 28 L 313 -125 L 380.845 -125"></path>
+    <text style="white-space: pre;" font-style="italic" fill="#9f7aea" font-size="10" y="275" x="285">(duplicate)</text>
+  </g>
+  <g transform="translate(50, 380)">
+    <rect rx="3" stroke-width="2" stroke="#ed8936" fill="none" height="50" width="280" y="0" x="0"></rect>
+    <line stroke-width="1" stroke="#ed8936" y2="50" x2="70" y1="0" x1="70"></line>
+    <line stroke-width="1" stroke="#ed8936" y2="50" x2="140" y1="0" x1="140"></line>
+    <line stroke-width="1" stroke="#ed8936" y2="50" x2="210" y1="0" x1="210"></line>
+    <rect rx="2" opacity="0.7" fill="#fef5e7" height="46" width="66" y="2" x="2"></rect>
+    <rect rx="2" opacity="0.7" fill="#fed7aa" height="46" width="66" y="2" x="72"></rect>
+    <rect rx="2" opacity="0.7" fill="#fef5e7" height="46" width="66" y="2" x="142"></rect>
+    <rect rx="2" opacity="0.7" fill="#fef5e7" height="46" width="66" y="2" x="212"></rect>
+    <text style="white-space: pre;" font-weight="500" fill="#7c2d12" font-size="11" text-anchor="middle" y="20" x="35">length</text>
+    <text style="white-space: pre;" font-weight="600" fill="#1a202c" font-size="12" text-anchor="middle" y="35" x="35">19</text>
+    <text style="white-space: pre;" font-weight="500" fill="#7c2d12" font-size="11" text-anchor="middle" y="20" x="105">prefix</text>
+    <text style="white-space: pre;" font-weight="600" fill="#1a202c" font-size="12" text-anchor="middle" y="35" x="105">"Anot"</text>
+    <text style="white-space: pre;" font-weight="500" fill="#7c2d12" font-size="11" text-anchor="middle" y="20" x="175">buf idx</text>
+    <text style="white-space: pre;" font-weight="600" fill="#1a202c" font-size="12" text-anchor="middle" y="35" x="175">0</text>
+    <text style="white-space: pre;" font-weight="500" fill="#7c2d12" font-size="11" text-anchor="middle" y="20" x="245">offset</text>
+    <text style="white-space: pre;" font-weight="600" fill="#1a202c" font-size="12" text-anchor="middle" y="35" x="245">28</text>
+  </g>
+  <text style="white-space: pre;" fill="#2d3748" font-weight="500" font-size="16" y="70" x="430">Data Buffers</text>
+  <g transform="translate(430, 110)">
+    <rect style="" rx="3" stroke-width="2" stroke="#ed8936" fill="#fef5e7" height="117.89" width="270"></rect>
+    <text style="white-space: pre;" fill="#7c2d12" font-weight="600" font-size="12" y="20" x="10">Buffer 0</text>
+    <rect rx="2" stroke-width="1" stroke="#ed8936" fill="#fed7aa" height="35" width="250" y="30" x="10"></rect>
+    <text style="white-space: pre;" fill="#7c2d12" font-size="10" y="45" x="15">offset 0:</text>
+    <text style="white-space: pre; font-size: 12px;" fill="#1a202c" font-size="12" text-anchor="middle" y="50" x="152">"This is longer than 12 bytes"</text>
+    <rect rx="2" stroke-width="1" stroke="#ed8936" fill="#fed7aa" height="35" width="250" y="70" x="10"></rect>
+    <text style="white-space: pre;" fill="#7c2d12" font-size="10" y="85" x="15">offset 28:</text>
+    <text style="white-space: pre; font-size: 12px;" fill="#1a202c" font-size="12" text-anchor="middle" y="90" x="151">"Another long string"</text>
+  </g>
+  <defs>
+    <marker markerUnits="strokeWidth" orient="auto" refY="3" refX="9" markerHeight="10" markerWidth="10" id="arrowhead-orange">
+      <path fill="#ed8936" d="M0,0 L0,6 L9,3 z"></path>
+    </marker>
+    <marker markerUnits="strokeWidth" orient="auto" refY="3" refX="9" markerHeight="10" markerWidth="10" id="arrowhead-purple">
+      <path fill="#9f7aea" d="M0,0 L0,6 L9,3 z"></path>
+    </marker>
+  </defs>
+  <text style="white-space: pre; font-size: 11px;" font-weight="500" fill="#38b2ac" font-size="11" y="172" x="50">Short string (≤12 bytes)</text>
+  <text style="white-space: pre; font-size: 11px;" font-weight="500" fill="#ed8936" font-size="11" y="263" x="50">Long string (&gt;12 bytes)</text>
+</svg>

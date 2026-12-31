@@ -1,0 +1,55 @@
+<svg width="742" height="340" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 742.202 340.132"><rect width="100%" height="100%" fill="#ffffff"/>
+  <text style="white-space: pre;" fill="#1a202c" font-weight="600" font-size="22" text-anchor="middle" y="30" x="375">Dictionary Encoding Layout</text>
+  <text style="white-space: pre;" fill="#2d3748" font-weight="500" font-size="16" y="70" x="50">Index Buffer</text>
+  <text style="white-space: pre;" fill="#718096" font-size="12" y="90" x="50">(indices into dictionary)</text>
+  <g transform="translate(50, 110)">
+    <rect rx="3" stroke-width="2" stroke="#38b2ac" fill="none" height="40" width="280" y="0" x="0"></rect>
+    <rect rx="2" opacity="0.7" fill="#e6fffa" height="36" width="276" y="2" x="2"></rect>
+    <text style="white-space: pre;" font-weight="600" fill="#1a202c" font-size="14" text-anchor="middle" y="25" x="140">0</text>
+    <path marker-end="url(#arrowhead-teal)" fill="none" stroke-width="1.5" stroke="#38b2ac" d="M 280 13.238 L 331.542 13.238 L 331.463 38 L 380 38"></path>
+  </g>
+  <g transform="translate(50, 160)">
+    <rect rx="3" stroke-width="2" stroke="#ed8936" fill="none" height="40" width="280" y="0" x="0"></rect>
+    <rect rx="2" opacity="0.7" fill="#fef5e7" height="36" width="276" y="2" x="2"></rect>
+    <text style="white-space: pre;" font-weight="600" fill="#1a202c" font-size="14" text-anchor="middle" y="25" x="140">1</text>
+    <path marker-end="url(#arrowhead-orange)" fill="none" stroke-width="1.5" stroke="#ed8936" d="M 280 13.238 L 318 13.238 L 318 32 L 380 32"></path>
+    <path style="stroke-width: 1.5;" marker-end="url(#arrowhead-orange)" fill="none" stroke-width="1.5" stroke="#ed8936" d="M 280 115.728 L 337.291 115.728 L 337.659 83.903 L 380 83.468"></path>
+  </g>
+  <g transform="translate(50, 210)">
+    <rect rx="3" stroke-width="2" stroke="#9f7aea" fill="none" height="40" width="280" y="0" x="0"></rect>
+    <rect rx="2" opacity="0.7" fill="#f3e8ff" height="36" width="276" y="2" x="2"></rect>
+    <text style="white-space: pre;" font-weight="600" fill="#1a202c" font-size="14" text-anchor="middle" y="25" x="140">1</text>
+    <path marker-end="url(#arrowhead-purple)" fill="none" stroke-width="1.5" stroke="#9f7aea" d="M 280 28 L 317 28 L 317 -8 L 380 -8"></path>
+  </g>
+  <g transform="translate(50, 260)">
+    <rect rx="3" stroke-width="2" stroke="#ed8936" fill="none" height="40" width="280" y="0" x="0"></rect>
+    <rect rx="2" opacity="0.7" fill="#fef5e7" height="36" width="276" y="2" x="2"></rect>
+    <text style="white-space: pre;" font-weight="600" fill="#1a202c" font-size="14" text-anchor="middle" y="25" x="140">2</text>
+    <path marker-end="url(#arrowhead-orange)" fill="none" stroke-width="1.5" stroke="#ed8936" d="M 280 280 L 380 280 L 380 237 L 420 237"></path>
+  </g>
+  <text style="white-space: pre;" fill="#2d3748" font-weight="500" font-size="16" y="70" x="430">Dictionary Values</text>
+  <text style="white-space: pre;" fill="#718096" font-size="12" y="90" x="430">(unique strings only)</text>
+  <g transform="translate(430, 110)">
+    <rect rx="3" stroke-width="2" stroke="#ed8936" fill="#fef5e7" height="150" width="270" y="0" x="0"></rect>
+    <text style="white-space: pre;" fill="#7c2d12" font-weight="600" font-size="12" y="20" x="10">Dictionary</text>
+    <rect rx="2" stroke-width="1" stroke="#38b2ac" fill="#b2f5ea" height="35" width="250" y="30" x="10"></rect>
+    <text dy="1.842" dx="-2.333" y="51" x="137.478" style="fill: rgb(26, 32, 44); font-size: 12px; font-weight: 600; text-anchor: middle; white-space: pre;">"hello"</text>
+    <rect rx="2" stroke-width="1" stroke="#ed8936" fill="#fed7aa" height="35" width="250" y="70" x="10"></rect>
+    <text dy="2.191" dx="-2.229" y="89.073" x="138.653" style="fill: rgb(26, 32, 44); font-size: 12px; font-weight: 600; text-anchor: middle; white-space: pre;">"This is longer than 12 bytes"</text>
+    <rect rx="2" stroke-width="1" stroke="#ed8936" fill="#fed7aa" height="35" width="250" y="110" x="10"></rect>
+    <text dy="1.955" dx="-8.727" y="130" x="146.471" style="fill: rgb(26, 32, 44); font-size: 12px; font-weight: 600; text-anchor: middle; white-space: pre;">"Another long string"</text>
+    <text y="154.268" x="453.117" style="white-space: pre; fill: rgb(51, 51, 51); font-family: Arial, sans-serif; font-size: 28px;"> </text>
+    <text y="92.307" x="681.567" style="white-space: pre; fill: rgb(51, 51, 51); font-family: Arial, sans-serif; font-size: 28px;"> </text>
+  </g>
+  <defs>
+    <marker markerUnits="strokeWidth" orient="auto" refY="3" refX="9" markerHeight="10" markerWidth="10" id="arrowhead-orange">
+      <path fill="#ed8936" d="M0,0 L0,6 L9,3 z"></path>
+    </marker>
+    <marker markerUnits="strokeWidth" orient="auto" refY="3" refX="9" markerHeight="10" markerWidth="10" id="arrowhead-purple">
+      <path fill="#9f7aea" d="M0,0 L0,6 L9,3 z"></path>
+    </marker>
+    <marker markerUnits="strokeWidth" orient="auto" refY="3" refX="9" markerHeight="10" markerWidth="10" id="arrowhead-teal">
+      <path fill="#38b2ac" d="M0,0 L0,6 L9,3 z"></path>
+    </marker>
+  </defs>
+</svg>

@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FSST decoding</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root {
+color-scheme: light;
+--bg: #ffffff;
+--fg: #0a0a0a;
+--muted: #525252;
+--soft-fg: #737373;
+--border: #e5e5e5;
+--soft: #fafafa;
+--row: #ffffff;
+--accent: #e5484d;
+--accent-soft: rgba(229,72,77,.07);
+--accent-ring: rgba(229,72,77,.18);
+--escape: #f5a524;
+--escape-soft: rgba(245,165,36,.08);
+--escape-ring: rgba(245,165,36,.22);
+--literal: #0091ff;
+--literal-soft: rgba(0,145,255,.07);
+--literal-ring: rgba(0,145,255,.20);
+--sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+--mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body {
+margin: 0; padding: 0;
+background: var(--bg);
+color: var(--fg);
+font-family: var(--sans);
+font-size: 13px;
+line-height: 1.4;
+-webkit-font-smoothing: antialiased;
+-moz-osx-font-smoothing: grayscale;
+}
+.root {
+max-width: 720px;
+margin: 0 auto;
+padding: 22px 24px 18px;
+display: flex; flex-direction: column; gap: 18px;
+}
+.hint {
+text-align: center;
+color: var(--muted);
+font-size: 11px;
+font-style: italic;
+user-select: none;
+}
+.section { display: flex; flex-direction: column; gap: 8px; }
+.label {
+display: flex; align-items: center; gap: 10px;
+font-size: 10px;
+text-transform: uppercase;
+letter-spacing: 0.12em;
+color: var(--muted);
+font-weight: 500;
+}
+.bytes { display: flex; gap: 6px; flex-wrap: wrap; }
+.byte {
+font-family: var(--mono);
+border: 1px solid var(--border);
+border-radius: 5px;
+padding: 7px 10px;
+min-width: 48px;
+text-align: center;
+background: var(--soft);
+font-weight: 500;
+font-size: 12.5px;
+transition: transform .2s ease, border-color .2s, box-shadow .2s, background .2s, opacity .25s;
+}
+.byte.active           { border-color: var(--accent);  background: var(--accent-soft);  box-shadow: 0 0 0 3px var(--accent-ring);  transform: translateY(-2px); }
+.byte.active.escape    { border-color: var(--escape);  background: var(--escape-soft);  box-shadow: 0 0 0 3px var(--escape-ring); }
+.byte.active.literal   { border-color: var(--literal); background: var(--literal-soft); box-shadow: 0 0 0 3px var(--literal-ring); }
+.byte.done             { opacity: 0.32; }
+
+.table {
+border: 1px solid var(--border);
+border-radius: 7px;
+overflow: hidden;
+background: var(--row);
+}
+.row {
+display: grid;
+grid-template-columns: 64px 1fr;
+gap: 14px;
+padding: 9px 14px;
+border-bottom: 1px solid var(--border);
+transition: background .2s;
+font-family: var(--mono);
+font-size: 12.5px;
+}
+.row:last-child { border-bottom: none; }
+.row.head {
+background: var(--soft);
+font-family: var(--sans);
+font-size: 10px;
+text-transform: uppercase;
+letter-spacing: 0.12em;
+color: var(--muted);
+font-weight: 500;
+}
+.row .code { font-weight: 500; }
+.row.active            { background: var(--accent-soft); }
+.row.esc .code         { color: var(--escape); }
+.row.esc .sym          { color: var(--escape); font-family: var(--sans); font-style: italic; }
+.row.esc.active        { background: var(--escape-soft); }
+.row.more {
+color: var(--soft-fg);
+}
+.row.more .code        { font-weight: 400; letter-spacing: 0.05em; }
+.row.more .sym         { font-family: var(--sans); font-style: italic; font-size: 11.5px; }
+
+.output {
+font-family: var(--mono);
+border: 1px solid var(--border);
+border-radius: 5px;
+padding: 13px 15px;
+min-height: 44px;
+background: var(--soft);
+font-size: 14px;
+word-break: break-all;
+line-height: 1.6;
+}
+.ch { opacity: 0; transition: opacity .14s; }
+.ch.on { opacity: 1; }
+.ch.lit { color: var(--literal); font-weight: 600; }
+
+.caret {
+display: inline-block;
+width: 7px; height: 0.95em;
+background: var(--accent);
+vertical-align: -1px;
+margin-left: 1px;
+animation: blink 1.05s steps(2) infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+.badge {
+display: inline-block;
+font-size: 10px;
+text-transform: none;
+letter-spacing: 0;
+padding: 2px 8px;
+border-radius: 999px;
+border: 1px solid var(--literal);
+color: var(--literal);
+background: var(--literal-soft);
+font-weight: 500;
+opacity: 0;
+transition: opacity .2s;
+}
+.badge.on { opacity: 1; }
+
+.stats {
+display: flex; justify-content: center; gap: 22px;
+font-size: 11px; color: var(--muted);
+padding-top: 2px;
+}
+.stats b { color: var(--fg); font-weight: 500; font-family: var(--mono); }
+</style>
+</head>
+<body>
+<div class="root" id="root">
+<div class="hint" id="hint">Hover to play</div>
+
+<div class="section">
+<div class="label">
+Compressed bytes
+<span class="badge" id="badge">next byte = literal</span>
+</div>
+<div class="bytes" id="bytes"></div>
+</div>
+
+<div class="section">
+<div class="label">Symbol table</div>
+<div class="table" id="table"></div>
+</div>
+
+<div class="section">
+<div class="label">Decoded output</div>
+<div class="output" id="out"></div>
+</div>
+
+<div class="stats">
+<span><b id="sIn">0</b> bytes in</span>
+<span><b id="sOut">0</b> bytes out</span>
+<span><b id="sRatio">—</b>× compression</span>
+</div>
+</div>
+
+<script>
+const SYM = [
+{ hex: "00", text: "https://" },
+{ hex: "01", text: "polar" },
+{ hex: "02", text: "signals" },
+{ hex: "03", text: ".com" },
+{ hex: "04", text: "/blog" },
+];
+const STREAM = [
+{ hex: "00", kind: "code" },
+{ hex: "01", kind: "code" },
+{ hex: "02", kind: "code" },
+{ hex: "03", kind: "code" },
+{ hex: "04", kind: "code" },
+{ hex: "FF", kind: "escape" },
+{ hex: "21", kind: "literal", char: "!" },
+];
+
+// --- DOM build ---
+const $ = id => document.getElementById(id);
+const bytesEl = $("bytes"), tableEl = $("table"), outEl = $("out"),
+badge = $("badge"), hint = $("hint"),
+sIn = $("sIn"), sOut = $("sOut"), sRatio = $("sRatio");
+
+STREAM.forEach(b => {
+const d = document.createElement("div");
+d.className = "byte";
+d.textContent = "0x" + b.hex;
+bytesEl.appendChild(d);
+});
+
+tableEl.innerHTML = `<div class="row head"><div>Code</div><div>Symbol</div></div>`;
+SYM.forEach(s => {
+const r = document.createElement("div");
+r.className = "row"; r.dataset.code = s.hex;
+r.innerHTML = `<div class="code">0x${s.hex}</div><div class="sym">"${s.text}"</div>`;
+tableEl.appendChild(r);
+});
+const moreRow = document.createElement("div");
+moreRow.className = "row more";
+moreRow.innerHTML = `<div class="code">⋮</div><div class="sym">… up to 250 more symbols (0x05 – 0xFE)</div>`;
+tableEl.appendChild(moreRow);
+const escRow = document.createElement("div");
+escRow.className = "row esc"; escRow.dataset.code = "FF";
+escRow.innerHTML = `<div class="code">0xFF</div><div class="sym">ESCAPE — next byte is literal</div>`;
+tableEl.appendChild(escRow);
+
+// Build output character spans
+const CHARS = [];
+STREAM.forEach(b => {
+if (b.kind === "code") {
+SYM[parseInt(b.hex, 16)].text.split("").forEach(c => CHARS.push({ c, lit: false }));
+} else if (b.kind === "literal") {
+CHARS.push({ c: b.char, lit: true });
+}
+});
+const escHtml = c => c === "<" ? "&lt;" : c === ">" ? "&gt;" : c === "&" ? "&amp;" : c;
+outEl.innerHTML = CHARS.map(({ c, lit }) =>
+`<span class="ch${lit ? " lit" : ""}">${escHtml(c)}</span>`
+).join("") + `<span class="caret" id="caret"></span>`;
+
+const byteEls = [...bytesEl.children];
+const rowMap = new Map();
+[...tableEl.children].forEach(r => r.dataset.code && rowMap.set(r.dataset.code, r));
+const chEls = [...outEl.querySelectorAll(".ch")];
+const caret = $("caret");
+
+// --- Timeline ---
+const BYTE_DUR = 950;      // total time spent on each byte
+const SHOW_ROW = 260;      // delay before row highlight
+const EMIT_AT  = 440;      // delay before output starts streaming
+const PER_CH   = 38;       // ms per emitted character
+const TAIL     = 1500;     // pause at end before loop
+
+const steps = [];
+{
+let t = 200, oi = 0;
+STREAM.forEach((b, i) => {
+const base = { i, kind: b.kind, start: t, end: t + BYTE_DUR };
+if (b.kind === "code") {
+const sym = SYM[parseInt(b.hex, 16)];
+steps.push({ ...base, code: b.hex, emitStart: t + EMIT_AT, perCh: PER_CH,
+outStart: oi, outEnd: oi + sym.text.length });
+oi += sym.text.length;
+} else if (b.kind === "escape") {
+steps.push({ ...base });
+} else {
+steps.push({ ...base, emitStart: t + EMIT_AT, outStart: oi, outEnd: oi + 1 });
+oi += 1;
+}
+t += BYTE_DUR;
+});
+steps.total = t + TAIL;
+}
+
+// --- Render ---
+function render(rawT) {
+const t = rawT % steps.total;
+
+let active = -1, row = null, vis = 0, doneN = 0;
+
+for (const s of steps) {
+if (t < s.start) break;
+if (t < s.end) {
+active = s.i;
+if (s.kind === "code") {
+if (t >= s.start + SHOW_ROW) row = s.code;
+const dt = t - s.emitStart;
+const n = dt > 0 ? Math.min(s.outEnd - s.outStart, Math.floor(dt / s.perCh) + 1) : 0;
+vis = Math.max(vis, s.outStart + n);
+} else if (s.kind === "escape") {
+if (t >= s.start + SHOW_ROW) row = "FF";
+} else {
+row = "FF";
+vis = Math.max(vis, t >= s.emitStart ? s.outEnd : s.outStart);
+}
+} else {
+doneN = Math.max(doneN, s.i + 1);
+if (s.outEnd != null) vis = Math.max(vis, s.outEnd);
+}
+}
+
+// Apply state
+byteEls.forEach((el, i) => {
+el.classList.toggle("active", active === i);
+el.classList.toggle("done", i < doneN && active !== i);
+el.classList.toggle("escape", STREAM[i].kind === "escape");
+el.classList.toggle("literal", STREAM[i].kind === "literal");
+});
+rowMap.forEach((el, code) => el.classList.toggle("active", row === code));
+chEls.forEach((el, i) => el.classList.toggle("on", i < vis));
+
+// Move caret to current write position
+const anchor = vis > 0 ? chEls[vis - 1] : null;
+if (anchor) {
+if (caret.previousSibling !== anchor) anchor.after(caret);
+} else if (chEls[0] && caret.previousSibling !== null) {
+outEl.insertBefore(caret, chEls[0]);
+}
+
+// Badge: shown only while the escape byte is the active one
+const inEscape = active >= 0 && STREAM[active].kind === "escape";
+badge.classList.toggle("on", inEscape);
+
+// Stats
+const bytesIn = active >= 0 ? active + 1 : doneN;
+sIn.textContent = bytesIn;
+sOut.textContent = vis;
+sRatio.textContent = (bytesIn > 0 && vis > 0) ? (vis / bytesIn).toFixed(1) : "—";
+}
+
+// --- Playback (hover to play, leave to pause; click to restart; tap = play on mobile) ---
+let elapsed = 0, lastTs = null, hovering = false;
+const root = $("root");
+root.addEventListener("mouseenter", () => { hovering = true;  hint.textContent = "Mouse away to pause"; });
+root.addEventListener("mouseleave", () => { hovering = false; hint.textContent = "Hover to play"; });
+root.addEventListener("click",      () => { elapsed = 0; });
+root.addEventListener("touchstart", () => { hovering = true;  hint.textContent = "Tap to restart"; }, { passive: true });
+
+function tick(now) {
+if (lastTs !== null && hovering) elapsed += (now - lastTs);
+lastTs = now;
+render(elapsed);
+requestAnimationFrame(tick);
+}
+render(0);
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
