@@ -3,6 +3,7 @@ title: "Questioning an Interface: From Parquet to Vortex"
 date: 2025-11-25T00:00:00Z
 draft: false
 tags: ["databases", "datafusion", "vortex", "apache parquet"]
+linkToOriginal: true
 originalPost:
   site: "Polar Signals"
   url: "https://www.polarsignals.com/blog/posts/2025/11/25/interface-parquet-vortex"

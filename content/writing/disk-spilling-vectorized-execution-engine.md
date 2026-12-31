@@ -18,7 +18,7 @@ To learn more about why and how we created the vectorized engine, see our [How w
 
 ### Sorts
 
-Let’s start by covering sorts and their memory usage. A sort operator is planned when a query with the[`ORDER BY`](https://www.cockroachlabs.com/docs/stable/order-by) keyword is issued. As input, the operator takes a set of tuples, in any order, and a list of column indices to order by. It then outputs the tuples, ordered by the list of column indices.
+Let’s start by covering sorts and their memory usage. A sort operator is planned when a query with the [`ORDER BY`](https://www.cockroachlabs.com/docs/stable/order-by) keyword is issued. As input, the operator takes a set of tuples, in any order, and a list of column indices to order by. It then outputs the tuples, ordered by the list of column indices.
 
 Note that the operator must buffer the entire input before emitting a tuple, as the tuple that sorts first could be at the end of the input. As a result, the size of the input that must be buffered can exceed the amount of memory an operator is allowed to use. This memory, also called “work” memory, is limited to 64MB in CockroachDB, by default. When the work memory limit is reached, a sort must be able to spill to disk in order to sort the input fully.
 
@@ -54,15 +54,11 @@ At a high level, a caller can enqueue and dequeue columnar batches of tuples. It
 
 Batches are written to disk using the [Apache Arrow IPC file format](https://arrow.apache.org/docs/format/Columnar.html#serialization-and-interprocess-communication-ipc), which is a specification for how to serialize columnar data. Although we don’t use Arrow batches to represent physical data in the vectorized execution engine directly, we use a very similar representation that can be easily and efficiently converted into Arrow batches and serialized as such.
 
-For example, suppose we have a batch of strings that is represented using a flat bytes representation, composed of three buffers: 
-- 
-A null bitmap to represent any nulls.
+For example, suppose we have a batch of strings that is represented using a flat bytes representation, composed of three buffers:
 
-- 
-A single bytes buffer that represents all the strings.
-
-- 
-An accompanying offsets buffer that represents the start and end indices of the individual strings in the bytes buffer. 
+- A null bitmap to represent any nulls.
+- A single bytes buffer that represents all the strings.
+- An accompanying offsets buffer that represents the start and end indices of the individual strings in the bytes buffer. 
 
 These three buffers are cast to bytes, treated as Arrow buffers, and then serialized using the same [flatbuffer](https://github.com/google/flatbuffers) spec, which generally consists of some metadata that points to these buffers and the buffers themselves.
 

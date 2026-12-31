@@ -3,6 +3,7 @@ title: "Das Problem mit German Strings"
 date: 2025-08-26T00:00:00Z
 draft: false
 tags: ["databases", "performance", "storage", "optimization"]
+linkToOriginal: true
 originalPost:
   site: "Polar Signals"
   url: "https://www.polarsignals.com/blog/posts/2025/08/26/das-problem-mit-german-strings"

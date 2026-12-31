@@ -3,6 +3,7 @@ title: "Deterministic Simulation Testing in Rust: A Theater Of State Machines"
 date: 2025-07-08T00:00:00Z
 draft: false
 tags: ["rust", "testing", "databases", "distributed-systems", "deterministic-simulation"]
+linkToOriginal: true
 originalPost:
   site: "Polar Signals"
   url: "https://www.polarsignals.com/blog/posts/2025/07/08/dst-rust"

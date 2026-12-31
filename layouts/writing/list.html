@@ -9,7 +9,7 @@
         <ul class="posts-list">
             {{ range (.Paginate .Data.Pages).Pages }}
                 <li class="post-item">
-                    <a href="{{ if .Params.originalPost }}{{ .Params.originalPost.url }}{{ else }}{{.Permalink}}{{ end }}" class="post-item-inner" {{ if .Params.originalPost }}target="_blank" rel="noopener"{{ end }}>
+                    <a href="{{ if .Params.linkToOriginal }}{{ .Params.originalPost.url }}{{ else }}{{.Permalink}}{{ end }}" class="post-item-inner" {{ if .Params.linkToOriginal }}target="_blank" rel="noopener"{{ end }}>
                         <span class="post-title">{{.Title}}</span>
                         <span class="post-day">
                             {{ if .Site.Params.dateformShort }}
