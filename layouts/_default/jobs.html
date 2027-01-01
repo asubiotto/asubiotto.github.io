@@ -1,7 +1,8 @@
 {{ define "main" }}
-    <main class="post">
-        <!-- Reuse the post.html partial to be able to use the jobs.md front matter -->
-        {{ partial "post.html" . }}
+    <div class="split page">
+        <div class="side"><h1>{{ .Title }}</h1></div>
+        <div class="prose">
+        {{ .Content }}
         <!-- 
             I'm not going to spend more time on this, but I deliberately changed
             the structure from k files each representing a job division to n
@@ -35,5 +36,6 @@
                 {{ partial "job.html" . }}
             {{ end }}
         {{ end }}
-    </main>
+        </div>
+    </div>
 {{ end }}

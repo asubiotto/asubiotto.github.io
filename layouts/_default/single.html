@@ -1,0 +1,12 @@
+{{ define "main" }}
+    <div class="split page">
+        <div class="side">
+            <h1>{{ .Title }}</h1>
+            {{ with .Params.event }}<p class="meta">{{ . }} · {{ $.Date.Format "Jan 2006" }}</p>{{ end }}
+        </div>
+        <div class="prose">
+            {{ if .Params.youtube_id }}{{ partial "video.html" . }}{{ end }}
+            {{ .Content }}
+        </div>
+    </div>
+{{ end }}

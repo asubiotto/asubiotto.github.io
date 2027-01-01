@@ -2,6 +2,8 @@
 title: "Deterministic Simulation Testing in Rust: A Theater Of State Machines"
 date: 2025-07-08T00:00:00Z
 draft: false
+topic: "Simulation testing"
+description: "Designing a new database around state machines so that every failure can be replayed."
 tags: ["rust", "testing", "databases", "distributed-systems", "deterministic-simulation"]
 originalPost:
   site: "Polar Signals"

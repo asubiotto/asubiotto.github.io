@@ -1,0 +1,5 @@
+{{/* Like Hugo's own figure, but a tap opens the image at full size. */}}
+<figure class="wide{{ if strings.HasSuffix (.Get "src") ".svg" }} themed{{ end }}">
+    <a href="{{ .Get "src" }}" aria-label="Open full size: {{ .Get "alt" }}"><img src="{{ .Get "src" }}" alt="{{ .Get "alt" }}" loading="lazy"></a>
+    {{ with .Get "caption" }}<figcaption>{{ . }}</figcaption>{{ end }}
+</figure>

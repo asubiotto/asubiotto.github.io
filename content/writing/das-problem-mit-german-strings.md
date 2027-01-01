@@ -2,6 +2,8 @@
 title: "Das Problem mit German Strings"
 date: 2025-08-26T00:00:00Z
 draft: false
+topic: "Storage"
+description: "When dictionary encoding beats StringViews: 75% less memory on our columns."
 tags: ["databases", "performance", "storage", "optimization"]
 originalPost:
   site: "Polar Signals"

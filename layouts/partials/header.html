@@ -1,0 +1,10 @@
+<header class="site-header">
+    <a class="site-name" href="{{ "/" | relURL }}">{{ .Site.Title }}</a>
+    <nav aria-label="Main">
+        {{ $page := . }}
+        {{ range .Site.Menus.main }}
+            {{ $here := or ($page.IsMenuCurrent "main" .) (eq $page.Section .Identifier) }}
+            <a href="{{ .URL }}"{{ if $here }} aria-current="{{ if eq $page.RelPermalink .URL }}page{{ else }}true{{ end }}"{{ end }}>{{ .Name }}</a>
+        {{ end }}
+    </nav>
+</header>

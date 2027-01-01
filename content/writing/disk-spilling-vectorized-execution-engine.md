@@ -2,6 +2,8 @@
 title: "Disk Spilling in a Vectorized Execution Engine"
 date: 2020-06-30T00:00:00Z
 draft: false
+topic: "Query execution"
+description: "What CockroachDB does when a sort or join doesn’t fit in memory."
 tags: ["databases", "vectorized-execution", "performance", "memory-management", "cockroachdb"]
 originalPost:
   site: "Cockroach Labs"

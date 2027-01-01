@@ -1,52 +1,43 @@
 {{ define "main" }}
-    <main class="post">
+    {{ $toc := gt (len (findRE `<li>` .TableOfContents)) 2 }}
+    <div class="post">
         <article>
-            <h1 class="post-title">{{ .Title | markdownify }}</h1>
-            
-            <div class="post-meta">
-                <time datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">
-                    {{ if .Site.Params.dateformShort }}
-                        {{ time.Format .Site.Params.dateformShort .Date }}
-                    {{ else }}
-                        {{ time.Format "January 2, 2006" .Date }}
-                    {{ end }}
-                </time>
-                {{ if .Params.originalPost }}
-                    <span class="post-original">
-                        Originally published at <a href="{{ .Params.originalPost.url }}" target="_blank" rel="noopener">{{ .Params.originalPost.site }}</a>
-                    </span>
-                {{ end }}
-            </div>
-
-            {{ if .Params.Cover }}
-                <figure class="post-cover">
-                    <img src="{{ .Params.Cover | absURL }}" alt="{{ .Title }}" />
-                
-                    {{ if .Params.CoverCaption }}
-                        <figcaption class="center">{{ .Params.CoverCaption | markdownify }}</figcaption>
-                    {{ end }}
-                </figure>
-            {{ end }}
-            
-            {{ if .Params.toc }}
-                <hr />
-                <aside id="toc">
-                <div class="toc-title">{{ i18n "tableOfContents" }}</div>
+            <header class="post-header">
+                <h1>{{ .Title }}</h1>
+                <p class="meta">
+                    <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "January 2, 2006" }}</time> · {{ .ReadingTime }} min read
+                    {{- with .Params.originalPost }} · Originally published at <a href="{{ .url }}">{{ .site }}</a>{{ end }}
+                </p>
+            </header>
+            {{ if $toc }}
+                <details class="toc toc-inline">
+                    <summary>On this page</summary>
                     {{ .TableOfContents }}
-                </aside>
-                <hr />
+                </details>
             {{ end }}
-
-            <div class="post-content">
-                {{ .Content }}
-            </div>
+            <div class="prose">{{ .Content }}</div>
         </article>
+        {{ if $toc }}
+            <aside class="toc toc-side" aria-labelledby="toc-label">
+                <p id="toc-label">On this page</p>
+                {{ .TableOfContents }}
+            </aside>
+        {{ end }}
+    </div>
 
-        <hr />
-
-        <div class="post-info">
-            {{ partial "tags.html" .Params.tags }}
-            {{ partial "categories.html" . }}
+    {{/* Up to three posts and talks on the same topic, or the latest posts if there are none. */}}
+    {{ $others := where .Site.RegularPages "RelPermalink" "ne" .RelPermalink }}
+    {{ $posts := (where $others "Section" "writing").ByDate.Reverse }}
+    {{ $talks := (where $others "Section" "speaking").ByDate.Reverse }}
+    {{ $related := slice }}
+    {{ with .Params.topic }}
+        {{ $related = where $posts "Params.topic" . | append (where $talks "Params.topic" .) }}
+    {{ end }}
+    <section class="split related">
+        <div class="side">
+            <h2>{{ if $related }}More on {{ lower .Params.topic }}{{ else }}Latest posts{{ end }}</h2>
+            <a class="more" href="{{ "writing/" | relURL }}">All posts</a>
         </div>
-    </main>
+        <ul class="rows">{{ range first 3 (or $related $posts) }}{{ partial "row.html" . }}{{ end }}</ul>
+    </section>
 {{ end }}

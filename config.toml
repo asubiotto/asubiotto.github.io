@@ -2,39 +2,41 @@ baseURL = "http://asubiotto.com/"
 languageCode = "en-us"
 title = "Alfonso Subiotto"
 theme = "hello-friend-ng"
+# Posts are grouped by the "topic" in their front matter, not by tags.
+disableKinds = ["taxonomy", "term"]
 googleAnalytics = "G-4J888DE1QK"
 
 [params]
     homeSubtitle = "Software Engineer & Investor"
-    customCSS = ["/css/custom.css"]
 
     [[params.social]]
-        name = "twitter"
+        name = "Twitter"
         url  = "https://twitter.com/asubiotto"
 
     [[params.social]]
-        name = "linkedin"
+        name = "LinkedIn"
         url  = "https://linkedin.com/in/asubiotto"
 
     [[params.social]]
-        name = "bluesky"
+        name = "Bluesky"
         url  = "https://bsky.app/profile/asubiotto.bsky.social"
 
     [[params.social]]
-        name = "github"
+        name = "GitHub"
         url  = "https://github.com/asubiotto"
 
     [[params.social]]
-        name = "email"
+        name = "Email"
         url  = "mailto:alfonsojssm+website@gmail.com"
 
-[menu]
-    [[menu.main]]
-        name = "Home"
-        weight = 1
-        identifier = "_home"
-        pageRef = "/"
+[markup.highlight]
+    noClasses = false # colors are in assets/css/main.css
 
+[markup.tableOfContents]
+    startLevel = 2
+    endLevel = 2
+
+[menu]
     [[menu.main]]
         name = "Writing"
         weight = 2
@@ -46,6 +48,12 @@ googleAnalytics = "G-4J888DE1QK"
         weight = 3
         identifier = "speaking"
         pageRef = "/speaking/"
+
+    [[menu.main]]
+        name = "About"
+        weight = 4
+        identifier = "about"
+        pageRef = "/about/"
 
 # Jobs commented out; difficult to keep updated.
 #    [[menu.main]]

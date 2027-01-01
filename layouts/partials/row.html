@@ -1,0 +1,9 @@
+{{/* One post or talk in a list. */}}
+{{ $talk := eq .Section "speaking" }}
+<li class="row">
+    <a href="{{ if $talk }}{{ with .Parent }}{{ .RelPermalink }}{{ end }}#{{ .File.ContentBaseName }}{{ else }}{{ .RelPermalink }}{{ end }}">
+        <span class="row-title">{{ .Title }}</span>
+        {{ with .Description }}<span class="row-text">{{ . }}</span>{{ end }}
+        <span class="meta">{{ .Date.Format "Jan 2006" }} · {{ if $talk }}Talk at {{ .Params.event }}{{ else }}{{ .Params.topic }}{{ end }}</span>
+    </a>
+</li>

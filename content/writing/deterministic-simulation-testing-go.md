@@ -2,6 +2,8 @@
 title: "(Mostly) Deterministic Simulation Testing in Go"
 date: 2024-05-28T00:00:00Z
 draft: false
+topic: "Simulation testing"
+description: "Getting Go’s own scheduler to behave deterministically, and the data loss bugs it found."
 tags: ["go", "testing", "simulation", "webassembly", "distributed-systems"]
 originalPost:
   site: "Polar Signals"

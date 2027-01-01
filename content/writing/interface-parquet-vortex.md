@@ -2,6 +2,8 @@
 title: "Questioning an Interface: From Parquet to Vortex"
 date: 2025-11-25T00:00:00Z
 draft: false
+topic: "Storage"
+description: "Why we left Parquet, and how queries got 70% faster on average."
 tags: ["databases", "datafusion", "vortex", "apache parquet"]
 originalPost:
   site: "Polar Signals"

@@ -2,6 +2,8 @@
 title: "How We Built a Vectorized Execution Engine"
 date: 2019-10-31T00:00:00Z
 draft: false
+topic: "Query execution"
+description: "Going from row-at-a-time to column-at-a-time in CockroachDB, step by step."
 tags: ["databases", "vectorized-execution", "performance", "cockroachdb", "sql"]
 originalPost:
   site: "Cockroach Labs"

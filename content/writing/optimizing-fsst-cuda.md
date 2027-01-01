@@ -2,6 +2,8 @@
 title: "My Journey Optimizing a CUDA Kernel with Polar Signals"
 date: 2026-06-24T00:00:00Z
 draft: false
+topic: "Storage"
+description: "Writing a string decompression kernel with zero GPU experience, and ending up 3x faster than nvCOMP’s zstd."
 tags: ["gpu", "cuda", "vortex", "performance", "profiling"]
 originalPost:
   site: "Polar Signals"

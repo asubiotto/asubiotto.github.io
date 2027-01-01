@@ -2,6 +2,8 @@
 title: "Designing Your Indexes for Better Database Performance"
 date: 2023-03-20T00:00:00Z
 draft: false
+topic: "Storage"
+description: "How changing one primary index improved our query performance by 80%."
 tags: ["databases", "performance", "indexing", "optimization", "storage"]
 originalPost:
   site: "Polar Signals"

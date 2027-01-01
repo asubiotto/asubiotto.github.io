@@ -1,31 +1,24 @@
-{{ define "body" }}
-    <body class="{{ if .Site.Params.backgroundImage }} background-image" style="background-image: url('{{ .Site.Params.backgroundImage }}');" {{ else }}"{{ end }}>
-{{ end }}
-
 {{ define "main" }}
-    <main>
-        <div>
-            {{ if .Site.Params.Portrait.Path }}
-               <img src="{{ .Site.Params.Portrait.Path }}" class="circle" alt="{{ .Site.Params.Portrait.Alt }}" style="max-width:{{ .Site.Params.Portrait.MaxWidth }}" />
-            {{ end }}
-
-            <h1>{{ .Site.Title }}</h1>
-
-            {{ partial "subtitle.html" . }}
-
-            {{- with .Site.Params.social }}
-                <div>
-                    {{ partial "social-icons.html" . }}
-                </div>
-            {{- end }}
-
-            <!-- About content -->
-            <div class="about-content">
-                {{ $about := .Site.GetPage "about" }}
-                {{ if $about }}
-                    {{ $about.Content }}
-                {{ end }}
+    <div class="hero">
+        <h1>{{ .Description }}</h1>
+        <div class="lead">{{ .Content }}</div>
+    </div>
+    {{ with .Site.GetPage "/writing" }}
+        <section class="split">
+            <div class="side">
+                <h2>{{ .Title }}</h2>
+                <a class="more" href="{{ .RelPermalink }}">All {{ len .RegularPages }} posts</a>
             </div>
-        </div>
-    </main>
+            <ul class="rows">{{ range first 4 .RegularPages.ByDate.Reverse }}{{ partial "row.html" . }}{{ end }}</ul>
+        </section>
+    {{ end }}
+    {{ with .Site.GetPage "/speaking" }}
+        <section class="split">
+            <div class="side">
+                <h2>{{ .Title }}</h2>
+                <a class="more" href="{{ .RelPermalink }}">Watch the talks</a>
+            </div>
+            <ul class="rows">{{ range first 2 .RegularPages.ByDate.Reverse }}{{ partial "row.html" . }}{{ end }}</ul>
+        </section>
+    {{ end }}
 {{ end }}

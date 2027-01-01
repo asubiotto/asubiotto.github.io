@@ -1,0 +1,4 @@
+<footer class="site-footer">
+    <a href="{{ "index.xml" | relURL }}">RSS</a>
+    {{ range .Site.Params.social }}<a href="{{ .url }}" rel="me">{{ .name }}</a>{{ end }}
+</footer>
